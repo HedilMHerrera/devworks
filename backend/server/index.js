@@ -1,25 +1,31 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const app = express();
-const VIEW_DIRECTION = "http://localhost:3000";
-
-const cookieParser = require("cookie-parser");
-const MAX_TIME = 1000;
-const nodemailer = require("nodemailer");
-app.use(cookieParser());
-app.use(cors({
-  origin: VIEW_DIRECTION,
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE"],
-}));
-
 const AuthenticacionService = require("../services/authenticationService");
 const UserRepository = require("../repository/userRepository");
 const bcrypt = require("bcrypt");
 const routerUser = require("./Routers/user");
 const routerGroup = require("./Routers/groups");
 const routerAdmin = require("./Routers/admin");
+const routerTopic = require("./Routers/topic");
+const routerContent = require("./Routers/content");
+const routerGroupTopics = require("./Routers/groupTopics");
+const app = express();
+const { Resend } = require("resend");
+
+const cookieParser = require("cookie-parser");
+const MAX_TIME = 1000;
+const nodemailer = require("nodemailer");
+const resend = new Resend(process.env.RESEND_KEY);
+app.use(cookieParser());
+
+console.log(process.env.VIEW_DIRECTION);
+
+app.use(cors({
+  origin: process.env.VIEW_DIRECTION,
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE"],
+}));
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -35,6 +41,9 @@ app.use(express.json());
 app.use("", routerUser);
 app.use("", routerGroup);
 app.use("", routerAdmin);
+app.use("/api/topic", routerTopic);
+app.use("/api/content", routerContent);
+app.use("/api/grouptopics", routerGroupTopics);
 
 app.post("/login", async(req, res) => {
   try {
@@ -82,8 +91,8 @@ app.post("/logingoogle", async(req, res) => {
 
     res.cookie("authToken", token, {
       httpOnly: true,
-      secure: false,
-      sameSite: "lax",
+      secure: true,
+      sameSite: "none",
       maxAge: 60 * 60 * MAX_TIME * 24 * 30,
     });
 
@@ -96,10 +105,10 @@ app.post("/logingoogle", async(req, res) => {
 app.get("/check-email", async(req, res) => {
   try {
     const email = req.query.email;
-    if (!email) {return res.status(400).json({ message: "Email requerido" });}
+    if (!email) { return res.status(400).json({ message: "Email requerido" }); }
 
     const user = await repository.findByEmail(email);
-    if (user) {return res.status(409).json({ message: "El email ya esta registrado" });}
+    if (user) { return res.status(409).json({ message: "El email ya esta registrado" }); }
     return res.status(200).json({ message: "Email disponible" });
   } catch (e) {
     return res.status(500).json({ message: `Error interno del servidor: ${e.message}` });
@@ -123,8 +132,8 @@ app.post("/register", async(req, res) => {
     const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
 
     const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: email,
+      from: `PyCraft <${process.env.EMAIL_USER}>`,
+      to: [email],
       subject: "Verifica tu cuenta de PyCraft",
       html: `
         <div style="font-family: Arial, sans-serif; text-align: center; padding: 20px; color: #333; background-color: #f4f4f4;">
@@ -137,9 +146,7 @@ app.post("/register", async(req, res) => {
         </div>
       `,
     };
-
-    await transporter.sendMail(mailOptions);
-
+    await resend.emails.send(mailOptions);
     return res.status(200).json({
       message: "Código de verificación enviado.",
       verificationCode: verificationCode,

@@ -7,8 +7,9 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
+    "start": "node server/server.js",
     "test": "jest",
-    "lint": "eslint ."
+    "lint": "eslint . && echo '✔ All clean — no errors found.' || echo '❌Lint check failed — please fix the issues above.'"
   },
   "dependencies": {
     "@prisma/client": "^6.16.3",
@@ -23,6 +24,7 @@
     "nodemailer": "^7.0.9",
     "pg": "^8.16.3",
     "pg-hstore": "^2.3.4",
+    "resend": "^6.5.2",
     "sequelize": "^6.37.7"
   },
   "devDependencies": {

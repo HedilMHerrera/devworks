@@ -45,7 +45,7 @@ export default function ProfilePage() {
             fontWeight: 400,
           }}
         >
-          Perfil de Usuario
+          Perfil de Usuario en python
         </Typography>
         <Typography
           sx={{
